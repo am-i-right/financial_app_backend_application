@@ -191,7 +191,7 @@ exports/
 В проекте используется GitHub Actions для автоматической
 сборки, тестирования и публикации приложения.
 
-Workflow состоит из двух заданий.
+Workflow состоит из трёх заданий.
 
 ### test
 
@@ -208,6 +208,16 @@ Workflow состоит из двух заданий.
 - Ожидает успешного завершения всех сборок.
 - Скачивает артефакт finance-app.
 - Создаёт GitHub Release и публикует finance-app.jar.
+
+### docker
+
+- Запускается при push в ветку main.
+- Ожидает успешного завершения задания test.
+- Выполняет многоэтапную сборку Docker-образа.
+- Присваивает образу два тега.
+- Проверяет запуск приложения в контейнере.
+- Авторизуется в GitHub Container Registry.
+- Публикует проверенный Docker-образ.
 
 ### Создание новой версии
 
@@ -226,3 +236,82 @@ git push origin v1.0.0
 ```bash
 java -jar finance-app.jar
 ```
+
+## Docker
+
+Приложение поддерживает запуск в Docker-контейнере.
+Для локальной сборки и запуска требуется Docker.
+
+### Локальная сборка
+
+Выполните из корневой директории проекта:
+
+```bash
+docker build -t finance-app:local .
+```
+
+### Локальный запуск
+
+```bash
+docker run --rm -it finance-app:local
+```
+
+### Скачивание опубликованного образа
+
+Образ публикуется в GitHub Container Registry (GHCR).
+
+```bash
+docker pull ghcr.io/am-i-right/financial_app_backend_application:latest
+```
+
+### Запуск опубликованного образа
+
+```bash
+docker run --rm -it ghcr.io/am-i-right/financial_app_backend_application:latest
+```
+
+### Запуск с сохранением данных
+
+```bash
+docker run --rm -it \
+  -v finance-data:/app/data \
+  -v finance-exports:/app/exports \
+  ghcr.io/am-i-right/financial_app_backend_application:latest
+```
+
+### Автоматическая проверка
+
+Из корневой директории репозитория:
+
+```bash
+docker run --rm -i \
+  ghcr.io/am-i-right/financial_app_backend_application:latest \
+  < examples/demo-input.txt
+```
+
+Ожидаемый результат — баланс 879.50 RUB
+и превышение бюджета на 20.50 RUB.
+
+### Многоэтапная сборка
+
+Dockerfile состоит из двух этапов.
+
+На этапе build приложение компилируется с помощью Maven
+и JDK 17. Выполняются тесты и проверка Checkstyle.
+
+На этапе runtime используется JRE 17.
+Из сборочного этапа копируется исполняемый JAR-файл.
+
+### Автоматическая публикация
+
+После успешного выполнения тестов при push в main
+GitHub Actions собирает Docker-образ, запускает
+демонстрационный сценарий и публикует образ в GHCR.
+
+Тегирование выполняется одновременно со сборкой.
+Публикация выполняется отдельным шагом.
+
+Используются два тега:
+
+- latest — актуальная опубликованная сборка;
+- sha-<commit-sha> — сборка конкретного коммита.
