@@ -1,4 +1,4 @@
-name: Java CI
+name: Java CI/CD
 
 on:
   push:
@@ -40,3 +40,31 @@ jobs:
         with:
           name: finance-app
           path: target/finance-app.jar
+          if-no-files-found: error
+
+  release:
+    needs: test
+    if: >-
+      github.event_name == 'push' &&
+      github.event.created &&
+      startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download application
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: finance-app
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/finance-app.jar \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Finance App $GITHUB_REF_NAME" \
+            --generate-notes

@@ -186,19 +186,43 @@ exports/
 - storage — файловое хранение и работа с JSON.
 - Main — консольный интерфейс и запуск приложения.
 
-## Тесты и CI
+## CI/CD и публикация релизов
+
+В проекте используется GitHub Actions для автоматической
+сборки, тестирования и публикации приложения.
+
+Workflow состоит из двух заданий.
+
+### test
+
+- Запускается при push, pull request и ручном запуске.
+- Выполняет сборку на Ubuntu и Windows.
+- Использует Java 17 и Java 21.
+- Кэширует зависимости Maven.
+- Запускает тесты JUnit 5 и проверку Checkstyle.
+- Сохраняет отчёты о тестировании и исполняемый JAR-файл.
+
+### release
+
+- Запускается при отправке нового тега, начинающегося с v.
+- Ожидает успешного завершения всех сборок.
+- Скачивает артефакт finance-app.
+- Создаёт GitHub Release и публикует finance-app.jar.
+
+### Создание новой версии
 
 ```bash
-mvn test
-mvn clean verify
-mvn checkstyle:check
+git tag -a v1.0.0 -m "Finance App 1.0.0"
+git push origin v1.0.0
 ```
 
-[GitHub Actions](https://github.com/am-i-right/financial_app_backend_application/blob/main/.github/workflows/ci.yml)
-выполняет `mvn clean verify` на Java 17 и 21 при push, PR и ручном запуске.
-Матрица включает Ubuntu и Windows, всего четыре сочетания ОС и JDK.
-Сохранены Maven cache и отчёты `test-results-<os>-java-<version>`, например
-`test-results-windows-latest-java-17`.
+### Скачивание приложения
 
-Checkstyle проверяет основной код и тесты: wildcard/неиспользуемые импорты,
-порядок модификаторов, строки до 140 символов, табуляцию и пробелы в конце строк.
+Готовые версии приложения доступны в разделе
+[Releases](https://github.com/am-i-right/financial_app_backend_application/releases).
+
+Для запуска требуется Java 17 или новее.
+
+```bash
+java -jar finance-app.jar
+```
